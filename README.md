@@ -157,9 +157,15 @@ docker compose --profile validation up dqd
 
 Results are in `dqd_results/dqd_results.json`. Use `dqd/inspect_dqd.sql` to query pass/fail rates directly in Postgres.
 
+Results are in `dqd_results/dqd_results.json`. Use `dqd/inspect_dqd.sql` to query pass/fail rates directly in Postgres.
+
 **Validation Summary (1,591 checks executed, 0 SQL errors):**
 - **Corrected Pass Rate:** **95% (1,238 / 1,301)** excluding 290 Not Applicable empty-field checks (97% Conformance, 97% Completeness, 95% Plausibility).
-- **Flagged Checks (63 total):** ~33 from PhysioNet's 2100s de-identification date-shifting (`plausibleValueHigh`), ~18 from CogStack custom source concepts (`> 2B` IDs), and ~12 minor ICU unit/gender edge cases.
+- **Flagged Checks (63 total — expected source/mapping artifacts, not pipeline bugs):**
+  - **~33 date checks:** PhysioNet shifts patient dates into the 2100s for privacy de-identification, triggering DQD's future-date alerts.
+  - **~18 custom mapping IDs:** CogStack assigns custom code IDs (e.g., `2000001401`–`2000001405` for `UNKNOWN`, `OTHER`, and `UNABLE TO OBTAIN` race values) that are not part of the standard OHDSI dictionary.
+  - **~12 minor edge cases:** Inherent source-data quirks in hospital ICU units and patient gender fields.
+
 
 ![DQD Shiny Dashboard](dqd_results/dqd.png)
 
