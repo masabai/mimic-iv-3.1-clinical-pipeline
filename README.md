@@ -26,6 +26,8 @@ A fully automated, Dockerised ELT pipeline that transforms raw MIMIC-IV clinical
 | Database | DuckDB 1.2.2 |
 | Transformations | dbt-duckdb |
 | OMOP Mappings | OHDSI Athena + CogStack custom mappings |
+| Validation Database | PostgreSQL 16 (Docker validation profile) |
+| Data Quality Assessment | OHDSI DataQualityDashboard (DQD) v2.8.0 |
 | Containerisation | Docker Compose |
 | Notifications | Slack Webhook |
 
@@ -68,7 +70,7 @@ docker compose up --build
 
 ```
 mimic-iv-3.1-clinical-pipeline/
-├── elt/                        # Pipeline steps (step1–step8)
+├── elt/                        # Pipeline steps (step1–step9)
 │   ├── step1_check_existing_data.py
 │   ├── step2_ingest_aws.py
 │   ├── step3_check_download.py
@@ -77,6 +79,7 @@ mimic-iv-3.1-clinical-pipeline/
 │   ├── step6_build_athena.py
 │   ├── step7_run_dbt.py
 │   ├── step8_test_omop.py
+│   ├── step9_export_to_pg.py   # Export Gold + Athena → Postgres for DQD (opt-in)
 │   ├── validation.sql          # Gold layer QA assertions
 │   ├── README.md               # Step reference and ingestion options
 │   ├── SETUP.md                # Full setup guide
@@ -86,6 +89,11 @@ mimic-iv-3.1-clinical-pipeline/
 │   └── notify_slack_channel.py # Slack notifications
 ├── dbt_project/                # dbt models (Silver, Gold)
 │   └── models/
+├── dqd/
+│   ├── run_dqd.R               # OHDSI DQD execution script
+│   └── inspect_dqd.sql         # SQL queries to explore DQD results in Postgres
+├── dqd_results/                # DQD output (gitignored except summary)
+│   └── dqd_results.json        # DQD pass/fail scorecard
 ├── data/
 │   ├── custom_mappings/        # 21 CogStack OMOP custom mapping CSVs
 │   └── README.md               # Custom mappings reference
@@ -122,6 +130,42 @@ docker compose up
 Slack notification — success or failure (skipped if SLACK_WEBHOOK_URL is not set)
 ```
 
+---
+
+## Data Quality Validation (OHDSI DataQualityDashboard)
+
+An optional validation profile runs OHDSI DQD v2.8.0 against the Gold OMOP layer exported to PostgreSQL.
+
+**How it works:**
+- Step 9 exports Gold OMOP tables → `omop` schema and Athena vocabulary → `vocab` schema in Postgres
+- The `dqd` container polls for a sentinel file written by step9, then runs all DQD checks
+- Results are written to `dqd_results/dqd_results.json` and a `dqd_results` table in Postgres
+
+> **DQD is entirely optional and not part of the main pipeline.** Step 9 only runs when `RUN_DQD=true` is set — normal `docker compose up` runs are unaffected. DQD is a long-running process — expect ~7 hours on a 16GB machine. Run it overnight or plan accordingly.
+
+**Option A — Full pipeline + DQD in one command (runs step 9 automatically):**
+```bash
+RUN_DQD=true docker compose --profile validation up --build
+```
+
+**Option B — Run DQD on demand after the main pipeline has already completed (recommended):**
+```bash
+docker compose --profile validation up -d postgres
+docker compose run --rm --no-deps elt-pipeline python elt/step9_export_to_pg.py
+docker compose --profile validation up dqd
+```
+
+Results are in `dqd_results/dqd_results.json`. Use `dqd/inspect_dqd.sql` to query pass/fail rates directly in Postgres.
+
+**Validation Summary (1,591 checks executed, 0 SQL errors):**
+- **Corrected Pass Rate:** **95% (1,238 / 1,301)** excluding 290 Not Applicable empty-field checks (97% Conformance, 97% Completeness, 95% Plausibility).
+- **Flagged Checks (63 total):** ~33 from PhysioNet's 2100s de-identification date-shifting (`plausibleValueHigh`), ~18 from CogStack custom source concepts (`> 2B` IDs), and ~12 minor ICU unit/gender edge cases.
+
+![DQD Shiny Dashboard](dqd_results/dqd.png)
+
+
+---
+
 **Orchestration Lifecycle — Step Ownership**
 
 ```
@@ -133,10 +177,11 @@ MIMIC-IV Orchestration Lifecycle
 ├── [COGSTACK — MODIFIED]   Step 5: Raw MIMIC-IV Schema Loader
 ├── [COGSTACK — MODIFIED]   Step 6: OHDSI Athena Vocabulary Schema Loader
 ├── [COGSTACK — PATCHED]    Step 7: 88-Model dbt Silver and Gold Transformations
-└── [MY SYSTEM]             Step 8: Post-Build Relational Quality Assertions
+├── [MY SYSTEM]             Step 8: Post-Build Relational Quality Assertions
+└── [MY SYSTEM]             Step 9: Gold + Vocab Export to Postgres for DQD (opt-in via RUN_DQD=true)
 ```
 
-> Steps 1, 2, 3, 4, and 8 are original work.
+> Steps 1, 2, 3, 4, 8, and 9 are original work.
 >
 > Step 5 is derived from CogStack's [`load_mimic_to_duckdb.py`](https://github.com/CogStack/dbt_mimic_omop/blob/main/load_mimic_to_duckdb.py) — modified to add a DB config section and restructure the loader.
 >
@@ -179,6 +224,7 @@ Make sure `SHA256SUMS.txt` is included.
 - Prefect UI: http://localhost:4201
 - Live logs: `docker compose logs -f`
 - Slack alerts fire on task failure and pipeline completion
+- DQD Shiny Dashboard (validation profile only): http://localhost:3838
 
 ---
 

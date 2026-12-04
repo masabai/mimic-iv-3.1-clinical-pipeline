@@ -25,6 +25,7 @@ services:
       - ${MIMICIV_DATA_PATH}:/data
       - ${ATHENA_VOCAB_PATH}:/athena
       - ${DUCKDB_PATH}:/duckdb
+      - ./dqd_results:/results
     environment:
       - LOCAL_DOWNLOAD_DIR=/data
       - MIMIC_DB=/duckdb/mimic4.db
@@ -34,6 +35,8 @@ services:
       - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION}
       - BASE_S3_PATH=${BASE_S3_PATH}
       - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL}
+      - PG_HOST=postgres
+      - RUN_DQD=${RUN_DQD:-false}
     # Hard limits configured 16GB RAM 
     deploy:
       resources:
@@ -41,3 +44,48 @@ services:
           cpus: '4.0'
           memory: 6656M
 
+  postgres:
+    image: postgres:16
+    container_name: mimic_postgres
+    profiles: ["validation"]
+    ports:
+      - "5433:5432"
+    environment:
+      - POSTGRES_DB=mimic_omop
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=omop_password
+    volumes:
+      - pg_omop_data:/var/lib/postgresql/data
+    shm_size: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '3.0'
+          memory: 6144M
+
+  dqd:
+    image: ohdsi/broadsea-hades:latest
+    container_name: mimic_dqd
+    profiles: ["validation"]
+    ports:
+      - "3838:3838"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./dqd:/scripts
+      - ./dqd_results:/results
+    command: ["Rscript", "/scripts/run_dqd.R"]
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4096M
+
+volumes:
+  pg_omop_data:

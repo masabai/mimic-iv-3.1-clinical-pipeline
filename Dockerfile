@@ -14,8 +14,8 @@ RUN curl -L https://github.com/duckdb/duckdb/releases/download/v1.2.2/duckdb_cli
     && unzip duckdb.zip -d /usr/local/bin \
     && rm duckdb.zip
 
-COPY requiremments.txt .
-RUN pip install --no-cache-dir -r requiremments.txt
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 

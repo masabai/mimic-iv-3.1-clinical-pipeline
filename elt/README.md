@@ -106,3 +106,10 @@ Memory tuned for 16GB RAM: `6GB limit`, `1 threads`.
 ### `step8_test_omop.py`
 Runs post-transformation QA assertions from `etl/validation.sql` against the Gold OMOP layer. Checks relational data integrity, structural chronology, and vocabulary mapping failure rates. Exits with code 1 if any assertion fails.
 
+---
+
+### `step9_export_to_pg.py` (opt-in — DQD only)
+Exports Gold OMOP tables (`main_gold` schema) → `omop` schema and Athena vocabulary (`athena` schema) → `vocab` schema in Postgres. Writes a sentinel file (`/results/export_done.flag`) on completion so the `dqd` container knows when to start.
+
+Only runs when `RUN_DQD=true` is set. Not part of the normal pipeline — see the Data Quality Validation section in the root README for how to run DQD on demand.
+

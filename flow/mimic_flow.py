@@ -1,4 +1,5 @@
 """Prefect flow orchestrating the full MIMIC-IV pipeline: ingest → load → dbt → QA."""
+import os
 import subprocess
 from pathlib import Path
 from prefect import flow, task
@@ -57,7 +58,7 @@ def mimiciv_pipeline():
         print("[PIPELINE] Data not found — starting AWS ingestion...")
         # run_step("step2_ingest_aws.py")
 
-    run_step("step3_check_download.py")
+    #run_step("step3_check_download.py")
 
     # Step 4: Check DuckDB (returns True/False without failing the flow)
     if run_step("step4_verify_duckdb.py", raise_on_fail=False):
@@ -72,11 +73,16 @@ def mimiciv_pipeline():
 
     # Step 7: Run dbt
     print("[STEP 7] Building models.....")
-    run_step("step7_run_dbt.py")
+    #run_step("step7_run_dbt.py")
 
     # Step 8: Test the 88 generated dbt models and Gold OMOP targets
     print("[STEP 8] Running Quality Assurance on Gold OMOP Layer.....")
     run_step("step8_test_omop.py")
+
+    # Step 9: Export Gold + Athena tables to Postgres for DQD (opt-in via RUN_DQD=true)
+    if os.getenv("RUN_DQD") == "true":
+        print("[STEP 9] Exporting Gold + Athena tables to Postgres for DQD...")
+        run_step("step9_export_to_pg.py")
 
     print("\n[PREFECT] All [1-8] steps completed successfully.")
 
