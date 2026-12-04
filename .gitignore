@@ -25,6 +25,12 @@ misc/*
 logs/*
 
 
+# DQD results — ignore runtime artifacts, keep summary and screenshot
+dqd_results/*.flag
+dqd_results/*.txt
+dqd_results/*.json
+dqd_results/errors/
+
 # OS
 .DS_Store
 Thumbs.db
