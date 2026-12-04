@@ -154,9 +154,6 @@ docker compose --profile validation up -d postgres
 docker compose run --rm --no-deps elt-pipeline python elt/step9_export_to_pg.py
 docker compose --profile validation up dqd
 ```
-
-Results are in `dqd_results/dqd_results.json`. Use `dqd/inspect_dqd.sql` to query pass/fail rates directly in Postgres.
-
 Results are in `dqd_results/dqd_results.json`. Use `dqd/inspect_dqd.sql` to query pass/fail rates directly in Postgres.
 
 **Validation Summary (1,591 checks executed, 0 SQL errors):**
