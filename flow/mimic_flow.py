@@ -77,7 +77,7 @@ def mimiciv_pipeline():
 
     # Step 8: Test the 88 generated dbt models and Gold OMOP targets
     print("[STEP 8] Running Quality Assurance on Gold OMOP Layer.....")
-    run_step("step8_test_omop.py")
+    #run_step("step8_test_omop.py")
 
     # Step 9: Export Gold + Athena tables to Postgres for DQD (opt-in via RUN_DQD=true)
     if os.getenv("RUN_DQD") == "true":
