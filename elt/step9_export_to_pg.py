@@ -1,3 +1,4 @@
+"""Step 9 (opt-in): Exports Gold OMOP tables and Athena vocabulary from DuckDB into PostgreSQL for OHDSI DQD validation."""
 import os
 import duckdb
 import psycopg2
@@ -8,7 +9,7 @@ PG_DB = os.getenv("PG_DB", "mimic_omop")
 PG_USER = os.getenv("PG_USER", "postgres")
 PG_PASSWORD = os.getenv("PG_PASSWORD", "omop_password")
 
-GOLD_SCHEMA = "gold"
+GOLD_SCHEMA = "gold"          # DuckDB schema: main_gold → exposed as 'gold' via dbt
 ATHENA_SCHEMA = "athena"
 FORCE_RELOAD = os.getenv("FORCE_RELOAD", "false").lower() == "true"
 

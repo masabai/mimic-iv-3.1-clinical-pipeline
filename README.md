@@ -190,7 +190,7 @@ MIMIC-IV Orchestration Lifecycle
 >
 > Step 6 is derived from CogStack's [`load_vocabularies_to_duckdb.py`](https://github.com/CogStack/dbt_mimic_omop/blob/main/load_vocabularies_to_duckdb.py) — modified to add a pre-check before loading.
 >
-> Step 7 uses the CogStack dbt models with upstream bug fixes applied — 2 issues were raised and resolved. See [CogStack issues](https://github.com/CogStack/dbt_mimic_omop/issues/).
+> Step 7 uses the CogStack dbt models with upstream bug fixes applied — 3 issues were raised and are still open in the CogStack repo. All fixes are already applied in this pipeline. See [CogStack issues](https://github.com/CogStack/dbt_mimic_omop/issues/).
 
 ---
 
@@ -236,7 +236,8 @@ Make sure `SHA256SUMS.txt` is included.
 - [MIMIC-IV](https://physionet.org/content/mimiciv/3.1/)
 - [OHDSI Athena](https://athena.ohdsi.org)
 - [CogStack dbt_mimic_omop](https://github.com/CogStack/dbt_mimic_omop)
-  - 11 of 88 models failed on first run during development. Two issues were raised and fixed upstream — see [CogStack issues](https://github.com/CogStack/dbt_mimic_omop/issues/). These fixes are already applied in this pipeline.
+  - CogStack dbt_mimic_omop
+  - 11 of 88 models failed on first run during development, plus a column-aliasing bug in `concept_relationship` that broke OMOP queries. Three issues were reported upstream (all still open) — see [CogStack issues](https://github.com/CogStack/dbt_mimic_omop/issues/). All fixes are already applied in this pipeline.
 - [dbt-duckdb](https://github.com/duckdb/dbt-duckdb)
 
 ---
