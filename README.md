@@ -141,7 +141,7 @@ An optional validation profile runs OHDSI DQD v2.8.0 against the Gold OMOP layer
 - The `dqd` container polls for a sentinel file written by step9, then runs all DQD checks
 - Results are written to `dqd_results/dqd_results.json` and a `dqd_results` table in Postgres
 
-> **DQD is entirely optional and not part of the main pipeline.** Step 9 only runs when `RUN_DQD=true` is set — normal `docker compose up` runs are unaffected. DQD is a long-running process — expect ~7 hours on a 16GB machine. Run it overnight or plan accordingly.
+> **DQD is entirely optional and not part of the main pipeline.** Step 9 only runs when `RUN_DQD=true` is set — normal `docker compose up` runs are unaffected. DQD is a long-running process — expect ~ 6 to 7 hours on a 16GB machine. Run it overnight or plan accordingly.
 
 **Option A — Full pipeline + DQD in one command (runs step 9 automatically):**
 ```bash
